@@ -1,0 +1,50 @@
+@using HairSalonVN.Web.Models.Auth
+@model ProfileViewModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = "Hồ sơ của tôi";
+    var roleLabel = Model.Role switch
+    {
+        "Admin" => "Quản trị viên",
+        "Staff" => "Stylist",
+        _ => "Khách hàng"
+    };
+    ViewBag.DashboardRole = Model.Role == "Admin" ? "Admin"
+        : Model.Role == "Staff" ? "Staff" : "Customer";
+    ViewBag.ActiveMenu = "profile";
+}
+
+<div class="luxe-topbar">
+    <div class="luxe-topbar-left">
+        <h1>Hồ sơ của tôi</h1>
+        <p class="luxe-date">Thông tin tài khoản LUXE Hair</p>
+    </div>
+</div>
+
+<div class="luxe-content">
+    <div class="luxe-panel" style="max-width:560px;">
+        <div class="luxe-panel-body" style="padding:32px;">
+            <div class="profile-card-header">
+                <div class="luxe-avatar" style="width:72px;height:72px;font-size:1.8rem;">
+                    @(string.IsNullOrEmpty(Model.FullName) ? '?' : Model.FullName[0])
+                </div>
+                <div>
+                    <h2>@Model.FullName</h2>
+                    <span class="luxe-badge confirmed">@roleLabel</span>
+                </div>
+            </div>
+            <dl class="profile-dl">
+                <dt>Email</dt>
+                <dd>@Model.Email</dd>
+                <dt>Số điện thoại</dt>
+                <dd>@(string.IsNullOrEmpty(Model.Phone) ? "—" : Model.Phone)</dd>
+                <dt>Vai trò</dt>
+                <dd>@roleLabel</dd>
+            </dl>
+            <div style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;">
+                <a href="/Booking/MyBookings" class="luxe-btn">Lịch của tôi</a>
+                <a href="/Booking" class="luxe-btn luxe-btn-outline">Đặt lịch mới</a>
+            </div>
+        </div>
+    </div>
+</div>

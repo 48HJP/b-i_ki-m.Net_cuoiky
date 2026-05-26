@@ -1,0 +1,404 @@
+@using HairSalonVN.Web.Models.Booking
+@model IEnumerable<StaffSlotViewModel>
+@{
+    ViewData["Title"] = "Chọn stylist và giờ";
+    ViewData["BodyClass"] = "page-booking";
+    var serviceId = ViewBag.ServiceId;
+    var serviceName = ViewBag.ServiceName;
+    var servicePrice = ViewBag.ServicePrice;
+    var duration = ViewBag.Duration;
+    var selectedDate = ViewBag.Date;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+}
+
+<!-- Hero Header -->
+<div class="slot-hero">
+    <div class="slot-hero-bg">
+        <div class="slot-blob"></div>
+        <div class="slot-blob"></div>
+    </div>
+    <div class="container">
+        <div class="slot-hero-content">
+            <a href="/Booking" class="back-link">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"/>
+                    <polyline points="12,19 5,12 12,5"/>
+                </svg>
+                <span>Quay lại</span>
+            </a>
+            <h1>Chọn stylist và giờ</h1>
+            <div class="service-summary">
+                <span class="service-name">@serviceName</span>
+                <span class="separator">·</span>
+                <span class="service-price">@servicePrice.ToString("N0")đ</span>
+                <span class="separator">·</span>
+                <span class="service-duration">@duration phút</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="slot-container">
+    <div class="container">
+
+        <!-- Date Picker -->
+        <div class="date-picker-section">
+            <div class="date-picker-header">
+                <h2>Chọn ngày</h2>
+            </div>
+            <div class="date-scroll-container">
+                <div class="date-grid" id="dateGrid"></div>
+            </div>
+            <input type="hidden" id="selectedDate" value="@selectedDate" />
+        </div>
+
+        <div class="slot-main-grid">
+            <!-- Stylist Selection -->
+            <div class="stylist-section">
+                <h2>Chọn stylist</h2>
+                <div class="stylist-list" id="stylistList">
+                    <div class="stylist-loading" id="stylistLoading">
+                        <div class="spinner-sm"></div>
+                        <span>Đang tải stylist...</span>
+                    </div>
+                </div>
+                <input type="hidden" id="selectedStaffId" />
+            </div>
+
+            <!-- Time Slots -->
+            <div class="timeslot-section">
+                <h2>Chọn giờ</h2>
+                <div class="timeslot-content" id="timeslotContent">
+                    <div class="timeslot-placeholder">
+                        <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12,6 12,12 16,14"/>
+                        </svg>
+                        <p>Vui lòng chọn ngày và stylist</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Booking Summary (Sticky) -->
+        <div class="booking-summary-bar" id="bookingSummary" style="display: none;">
+            <div class="summary-info">
+                <div class="summary-item">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/>
+                        <line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                    <span id="summaryDate">--</span>
+                </div>
+                <div class="summary-item">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12,6 12,12 16,14"/>
+                    </svg>
+                    <span id="summaryTime">--</span>
+                </div>
+                <div class="summary-item">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    <span id="summaryStylist">--</span>
+                </div>
+            </div>
+            <a href="#" id="confirmBtn" class="btn-confirm-booking">
+                <span>Xác nhận đặt lịch</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                    <polyline points="12,5 19,12 12,19"/>
+                </svg>
+            </a>
+        </div>
+    </div>
+</div>
+
+<form id="bookingForm" action="/Booking/Confirm" method="get" style="display: none;">
+    <input type="hidden" name="serviceId" value="@serviceId" />
+    <input type="hidden" name="staffId" id="formStaffId" />
+    <input type="hidden" name="date" id="formDate" />
+    <input type="hidden" name="time" id="formTime" />
+</form>
+
+<style>
+.slot-hero{position:relative;padding:60px 0 80px;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);overflow:hidden}
+.slot-hero-bg{position:absolute;inset:0}
+.slot-blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:0.4}
+.slot-blob:first-child{width:400px;height:400px;background:#6366f1;top:-100px;left:-100px}
+.slot-blob:last-child{width:300px;height:300px;background:#ec4899;bottom:-50px;right:-50px}
+.slot-hero-content{position:relative;z-index:2;max-width:800px}
+.back-link{display:inline-flex;align-items:center;gap:8px;color:rgba(255,255,255,0.7);text-decoration:none;font-size:.9rem;margin-bottom:24px;transition:color .2s}
+.back-link:hover{color:#fff}
+.slot-hero h1{font-size:2.5rem;color:#fff;margin-bottom:20px}
+.service-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.service-name{color:#fff;font-weight:600}
+.separator{color:rgba(255,255,255,0.3)}
+.service-price{color:#22c55e;font-weight:700}
+.service-duration{color:rgba(255,255,255,0.7)}
+.slot-container{padding:40px 0 120px;background:#fafbfc;min-height:100vh}
+.date-picker-section{background:#fff;border-radius:20px;padding:24px;margin-bottom:32px;box-shadow:0 4px 20px rgba(0,0,0,0.04);border:1px solid rgba(0,0,0,0.04)}
+.date-picker-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.date-picker-header h2,.stylist-section h2,.timeslot-section h2{font-size:1.2rem;font-weight:700;color:#1a1a2e}
+.date-scroll-container{overflow-x:auto;padding-bottom:10px}
+.date-grid{display:flex;gap:12px;min-width:max-content}
+.date-card{display:flex;flex-direction:column;align-items:center;padding:16px 24px;background:#f9fafb;border:2px solid transparent;border-radius:16px;cursor:pointer;transition:all .2s;min-width:80px}
+.date-card:hover{background:#f3f4f6}
+.date-card.selected{background:#6366f1;color:#fff;border-color:#6366f1}
+.date-card .day-name{font-size:.75rem;font-weight:600;text-transform:uppercase;margin-bottom:4px;opacity:.7}
+.date-card .day-number{font-size:1.5rem;font-weight:800}
+.date-card .month-name{font-size:.75rem;margin-top:4px;opacity:.7}
+.date-card.selected .day-name,.date-card.selected .month-name{opacity:.9}
+.slot-main-grid{display:grid;grid-template-columns:1fr 1.5fr;gap:32px}
+.stylist-section,.timeslot-section{background:#fff;border-radius:20px;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,0.04);border:1px solid rgba(0,0,0,0.04);height:fit-content}
+.stylist-section h2,.timeslot-section h2{margin-bottom:20px}
+.slot-main-grid .stylist-section,.slot-main-grid .timeslot-section{height:auto}
+.stylist-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 20px;color:#9ca3af}
+.spinner-sm{width:32px;height:32px;border:3px solid #f3f4f6;border-top-color:#6366f1;border-radius:50%;animation:spin .8s linear infinite}
+.no-stylist{display:flex;flex-direction:column;align-items:center;gap:8px;padding:40px 20px;color:#9ca3af;text-align:center}
+.no-stylist svg{opacity:.4;margin-bottom:4px}
+.no-stylist p{font-weight:600;color:#6b7280;margin:0}
+.no-stylist small{font-size:.85rem;color:#9ca3af}
+.slot-main-grid .stylist-section .stylist-list{display:flex;flex-direction:column;gap:12px}
+.slot-main-grid .stylist-card{display:flex;align-items:center;gap:16px;padding:16px;background:#f9fafb;border:2px solid transparent;border-radius:16px;cursor:pointer;transition:all .2s}
+.slot-main-grid .stylist-card:hover{background:#f3f4f6}
+.slot-main-grid .stylist-card.selected{background:rgba(99,102,241,0.1);border-color:#6366f1}
+.slot-main-grid .stylist-avatar{width:56px;height:56px;border-radius:16px;overflow:hidden;flex-shrink:0}
+.slot-main-grid .stylist-avatar img{width:100%;height:100%;object-fit:cover}
+.slot-main-grid .avatar-placeholder{width:100%;height:100%;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700}
+.slot-main-grid .stylist-info{flex:1}
+.slot-main-grid .stylist-info h4{font-size:1rem;font-weight:600;color:#1a1a2e;margin-bottom:4px}
+.slot-main-grid .specialty{font-size:.85rem;color:#6b7280;margin-bottom:6px}
+.slot-main-grid .stylist-status{display:flex;align-items:center;gap:6px;font-size:.8rem;color:#22c55e}
+.slot-main-grid .status-dot{width:8px;height:8px;border-radius:50%;background:#22c55e}
+.slot-main-grid .select-indicator{width:32px;height:32px;border-radius:50%;border:2px solid #e5e7eb;display:flex;align-items:center;justify-content:center;transition:all .2s;opacity:0;flex-shrink:0}
+.slot-main-grid .stylist-card.selected .select-indicator{background:#6366f1;border-color:#6366f1;color:#fff;opacity:1}
+.timeslot-placeholder{text-align:center;padding:60px 20px;color:#9ca3af}
+.timeslot-placeholder svg{margin-bottom:16px;opacity:.5}
+.timeslot-loading{text-align:center;padding:60px 20px}
+.spinner{width:40px;height:40px;border:3px solid #f3f4f6;border-top-color:#6366f1;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+.slot-main-grid .timeslot-section .timeslot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px}
+.slot-main-grid .timeslot-slot{padding:14px;text-align:center;background:#f9fafb;border:2px solid transparent;border-radius:12px;font-weight:600;cursor:pointer;transition:all .2s}
+.slot-main-grid .timeslot-slot:hover:not(.disabled){background:#f3f4f6}
+.slot-main-grid .timeslot-slot.selected{background:#6366f1;color:#fff;border-color:#6366f1}
+.slot-main-grid .timeslot-slot.disabled{background:#f3f4f6;color:#9ca3af;cursor:not-allowed;text-decoration:line-through}
+.booking-summary-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:20px;box-shadow:0 -4px 20px rgba(0,0,0,0.1);display:flex;align-items:center;justify-content:space-between;z-index:100;transform:translateY(100%);animation:slideUp .3s ease forwards}
+.summary-info{display:flex;gap:32px}
+.summary-item{display:flex;align-items:center;gap:10px;font-size:.95rem;color:#1a1a2e}
+.summary-item svg{color:#6366f1}
+.btn-confirm-booking{display:flex;align-items:center;gap:10px;padding:16px 32px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border-radius:16px;font-weight:700;text-decoration:none;transition:all .3s;box-shadow:0 4px 15px rgba(99,102,241,0.4)}
+.btn-confirm-booking:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(99,102,241,0.5)}
+@{
+    /* Responsive */
+}
+</style>
+
+<script>
+(function() {
+    var dateGrid = document.getElementById('dateGrid');
+    var selectedDateInput = document.getElementById('selectedDate');
+    var selectedStaffIdInput = document.getElementById('selectedStaffId');
+    var stylistList = document.getElementById('stylistList');
+    var timeslotContent = document.getElementById('timeslotContent');
+    var bookingSummary = document.getElementById('bookingSummary');
+    var confirmBtn = document.getElementById('confirmBtn');
+    var bookingForm = document.getElementById('bookingForm');
+    var serviceId = '@serviceId';
+    var apiBase = '@(ViewBag.ApiBaseUrl ?? "")';
+    var selectedDateValue = '@selectedDate';
+
+    var selectedStylistId = null;
+    var selectedTime = null;
+    var currentDate = new Date(selectedDateValue);
+
+    // ── Init date picker ────────────────────────────────
+    function initDatePicker() {
+        dateGrid.innerHTML = '';
+        var startDate = new Date(currentDate);
+        startDate.setDate(startDate.getDate() - startDate.getDay());
+        var dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        var monthNames = ['Thg 1', 'Thg 2', 'Thg 3', 'Thg 4', 'Thg 5', 'Thg 6', 'Thg 7', 'Thg 8', 'Thg 9', 'Thg 10', 'Thg 11', 'Thg 12'];
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        var selectedMidnight = new Date(selectedDateValue);
+        selectedMidnight.setHours(0, 0, 0, 0);
+
+        for (var i = 0; i < 14; i++) {
+            var d = new Date(startDate);
+            d.setDate(startDate.getDate() + i);
+            if (d < today) continue;
+
+            var isSelected = d.toDateString() === selectedMidnight.toDateString();
+            var card = document.createElement('div');
+            card.className = 'date-card' + (isSelected ? ' selected' : '');
+            card.innerHTML = '<span class="day-name">' + dayNames[d.getDay()] + '</span><span class="day-number">' + d.getDate() + '</span><span class="month-name">' + monthNames[d.getMonth()] + '</span>';
+            card.dataset.date = d.toISOString().split('T')[0];
+            card.addEventListener('click', (function(c) { return function() { selectDate(c); }; })(card));
+            dateGrid.appendChild(card);
+        }
+    }
+
+    // ── Load stylists ─────────────────────────────────
+    function loadStylists() {
+        stylistList.innerHTML = '<div class="stylist-loading" id="stylistLoading"><div class="spinner-sm"></div><span>Đang tải stylist...</span></div>';
+        fetch(apiBase + '/staff?serviceId=' + serviceId)
+            .then(function(r) { return r.json(); })
+            .then(function(resp) {
+                if (resp.success && resp.data && resp.data.length > 0) {
+                    renderStylists(resp.data);
+                } else {
+                    stylistList.innerHTML = '<div class="no-stylist"><p>Không có stylist nào cho dịch vụ này</p><small>Vui lòng chọn dịch vụ khác</small></div>';
+                }
+            })
+            .catch(function() {
+                stylistList.innerHTML = '<div class="no-stylist"><p>Không thể tải danh sách stylist</p></div>';
+            });
+    }
+
+    function renderStylists(stylists) {
+        var html = '';
+        for (var i = 0; i < stylists.length; i++) {
+            var s = stylists[i];
+            var sid = s.staffId || s.id || '';
+            var name = s.staffName || s.userName || 'Stylist';
+            var specialty = s.specialty || 'Stylist';
+            var isAvail = s.isAvailable !== false;
+            var initial = name.charAt(0).toUpperCase();
+            var availClass = isAvail ? 'available' : '';
+            var availText = isAvail ? 'Sẵn sàng' : 'Bận';
+            var avatarHtml = s.avatarUrl
+                ? '<img src="' + s.avatarUrl + '" alt="' + name + '" />'
+                : '<div class="avatar-placeholder">' + initial + '</div>';
+            html += '<div class="stylist-card" data-staff-id="' + sid + '" data-staff-name="' + name + '">' +
+                '<div class="stylist-avatar">' + avatarHtml + '</div>' +
+                '<div class="stylist-info"><h4>' + name + '</h4><p class="specialty">' + specialty + '</p>' +
+                '<div class="stylist-status"><span class="status-dot ' + availClass + '"></span><span>' + availText + '</span></div></div>' +
+                '<div class="select-indicator"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20,6 9,17 4,12"/></svg></div>' +
+                '</div>';
+        }
+        stylistList.innerHTML = html;
+
+        var cards = stylistList.querySelectorAll('.stylist-card');
+        for (var j = 0; j < cards.length; j++) {
+            cards[j].addEventListener('click', (function(c) { return function() { selectStylist(c); }; })(cards[j]));
+        }
+
+        if (stylists.length === 1) {
+            selectStylist(cards[0]);
+        }
+    }
+
+    // ── Select date ───────────────────────────────────
+    function selectDate(card) {
+        var all = dateGrid.querySelectorAll('.date-card');
+        for (var i = 0; i < all.length; i++) all[i].classList.remove('selected');
+        card.classList.add('selected');
+        selectedDateInput.value = card.dataset.date;
+        selectedTime = null;
+        if (selectedStylistId) loadTimeSlots();
+        updateSummary();
+    }
+
+    // ── Select stylist ─────────────────────────────────
+    function selectStylist(card) {
+        var all = stylistList.querySelectorAll('.stylist-card');
+        for (var i = 0; i < all.length; i++) all[i].classList.remove('selected');
+        card.classList.add('selected');
+        selectedStylistId = card.dataset.staffId;
+        selectedStaffIdInput.value = selectedStylistId;
+        selectedTime = null;
+        loadTimeSlots();
+        updateSummary();
+    }
+
+    // ── Load time slots ────────────────────────────────
+    function loadTimeSlots() {
+        if (!selectedStylistId || !selectedDateInput.value) return;
+        timeslotContent.innerHTML = '<div class="timeslot-loading"><div class="spinner"></div><p>Đang tải khung giờ...</p></div>';
+        var url = apiBase + '/appointments/available-slots?staffId=' + selectedStylistId + '&serviceId=' + serviceId + '&date=' + selectedDateInput.value + 'T00:00:00';
+        fetch(url)
+            .then(function(r) { return r.json(); })
+            .then(function(resp) {
+                if (resp.success && resp.data) {
+                    renderTimeSlots(resp.data);
+                } else {
+                    timeslotContent.innerHTML = '<div class="timeslot-placeholder"><p>Không còn khung giờ trống</p></div>';
+                }
+            })
+            .catch(function() {
+                timeslotContent.innerHTML = '<div class="timeslot-placeholder"><p>Lỗi khi tải khung giờ</p></div>';
+            });
+    }
+
+    function renderTimeSlots(slots) {
+        if (!slots || !slots.length) {
+            timeslotContent.innerHTML = '<div class="timeslot-placeholder"><p>Không có khung giờ trống</p></div>';
+            return;
+        }
+        var grid = document.createElement('div');
+        grid.className = 'timeslot-grid';
+        for (var i = 0; i < slots.length; i++) {
+            var slot = slots[i];
+            var label = slot.label || slot.Label || '';
+            var isAvail = slot.isAvail || slot.IsAvail || false;
+            var el = document.createElement('div');
+            el.className = 'timeslot-slot' + (isAvail ? '' : ' disabled');
+            el.textContent = label;
+            if (isAvail) {
+                el.addEventListener('click', (function(e, l) { return function() { selectTime(e, l); }; })(el, label));
+            }
+            grid.appendChild(el);
+        }
+        timeslotContent.innerHTML = '';
+        timeslotContent.appendChild(grid);
+    }
+
+    function selectTime(el, label) {
+        var all = timeslotContent.querySelectorAll('.timeslot-slot');
+        for (var i = 0; i < all.length; i++) all[i].classList.remove('selected');
+        el.classList.add('selected');
+        selectedTime = label;
+        updateSummary();
+    }
+
+    // ── Summary bar ───────────────────────────────────
+    function updateSummary() {
+        if (!selectedDateInput.value || !selectedStylistId || !selectedTime) {
+            bookingSummary.style.display = 'none';
+            return;
+        }
+        bookingSummary.style.display = 'flex';
+        var d = new Date(selectedDateInput.value);
+        var dayNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+        document.getElementById('summaryDate').textContent = dayNames[d.getDay()] + ', ' + d.getDate() + '/' + (d.getMonth() + 1);
+        document.getElementById('summaryTime').textContent = selectedTime;
+        var sc = stylistList.querySelector('.stylist-card[data-staff-id="' + selectedStylistId + '"]');
+        document.getElementById('summaryStylist').textContent = sc ? sc.dataset.staffName : 'Stylist';
+    }
+
+    // ── Confirm booking ───────────────────────────────
+    confirmBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        if (!selectedStylistId || !selectedDateInput.value || !selectedTime) {
+            alert('Vui lòng chọn ngày, stylist và khung giờ.');
+            return;
+        }
+        document.getElementById('formStaffId').value = selectedStylistId;
+        document.getElementById('formDate').value = selectedDateInput.value;
+        document.getElementById('formTime').value = selectedTime;
+        bookingForm.submit();
+    });
+
+    // ── Start ─────────────────────────────────────────
+    initDatePicker();
+    loadStylists();
+})();
+</script>

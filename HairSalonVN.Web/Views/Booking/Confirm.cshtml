@@ -1,0 +1,238 @@
+@using HairSalonVN.Web.Models.Booking
+@model AppointmentCreateViewModel
+@{
+    ViewData["Title"] = "Xác nhận đặt lịch";
+    ViewData["BodyClass"] = "page-booking";
+    var isLoggedIn = !string.IsNullOrEmpty(Context.Session.GetString("AccessToken"));
+    var serviceName = ViewBag.ServiceName ?? Model.ServiceName;
+    var servicePrice = (decimal)(ViewBag.ServicePrice ?? Model.ServicePrice);
+    var duration = (int)(ViewBag.Duration ?? Model.Duration);
+    var staffName = ViewBag.StaffName ?? Model.StaffName;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+    <style>
+        .alert {
+            padding: 16px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .alert-error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+        }
+        .alert-error p {
+            margin: 4px 0;
+        }
+        .field-error {
+            color: #ef4444;
+            font-size: 0.85rem;
+            margin-top: 4px;
+            display: block;
+        }
+        input.error {
+            border-color: #ef4444 !important;
+        }
+        .btn-loading {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+        @@keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .btn-text, .btn-loading {
+            vertical-align: middle;
+        }
+    </style>
+}
+
+<div class="page-hero">
+    <div class="container">
+        <a href="/Booking/SelectSlot?serviceId=@Model.ServiceId&date=@Model.AppointmentDate.ToString("yyyy-MM-dd")" class="back-link">← Quay lại chọn giờ</a>
+        <span class="page-eyebrow" style="color:var(--c-accent)">Bước 3/3</span>
+        <h1>Xác nhận đặt lịch</h1>
+        <p class="lead">Kiểm tra thông tin trước khi hoàn tất</p>
+        <div class="booking-steps">
+            <span class="booking-step done"><span class="num">✓</span> Dịch vụ</span>
+            <span class="booking-step done"><span class="num">✓</span> Stylist & giờ</span>
+            <span class="booking-step active"><span class="num">3</span> Xác nhận</span>
+        </div>
+    </div>
+</div>
+
+<div class="page-body">
+    <div class="container">
+        <div class="confirm-layout">
+            <div class="salon-card" style="padding:28px">
+                <h2 style="margin-bottom:20px;font-size:1.15rem">Thông tin đặt lịch</h2>
+
+                @if (isLoggedIn)
+                {
+                    <div class="logged-notice">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22,4 12,14.01 9,11.01"/></svg>
+                        <span>Bạn đã đăng nhập. Hệ thống dùng thông tin tài khoản của bạn.</span>
+                    </div>
+                }
+
+                <form asp-action="Confirm" method="post" id="bookingForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ServiceId" id="ServiceId" value="@Model.ServiceId" />
+                    <input type="hidden" name="StaffId" id="StaffId" value="@Model.StaffId" />
+                    <input type="hidden" name="AppointmentDate" id="AppointmentDate" value="@Model.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)" />
+                    
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-error">
+                            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <p>@error.ErrorMessage</p>
+                            }
+                        </div>
+                    }
+
+                    @if (!isLoggedIn)
+                    {
+                        <div class="form-group">
+                            <label class="salon-label">Họ và tên <span class="required">*</span></label>
+                            <input type="text" name="GuestName" id="GuestName" class="salon-form-control" value="@Model.GuestName" placeholder="Nguyễn Văn A" required />
+                            <span class="field-error" id="GuestNameError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="salon-label">Số điện thoại <span class="required">*</span></label>
+                            <input type="tel" name="GuestPhone" id="GuestPhone" class="salon-form-control" value="@Model.GuestPhone" placeholder="0901234567" required minlength="10" />
+                            <span class="field-error" id="GuestPhoneError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="salon-label">Email</label>
+                            <input type="email" name="GuestEmail" id="GuestEmail" class="salon-form-control" value="@Model.GuestEmail" placeholder="email@example.com" />
+                        </div>
+                    }
+
+                    <div class="form-group">
+                        <label class="salon-label">Ghi chú (tuỳ chọn)</label>
+                        <textarea name="Notes" id="Notes" class="salon-form-control" rows="3" placeholder="Yêu cầu đặc biệt, dị ứng sản phẩm...">@Model.Notes</textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitBtn">
+                        <span class="btn-text">Xác nhận đặt lịch</span>
+                        <span class="btn-loading" style="display:none">
+                            <svg class="spinner" width="20" height="20" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" opacity="0.25"/>
+                                <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/>
+                            </svg>
+                            Đang xử lý...
+                        </span>
+                    </button>
+                </form>
+            </div>
+
+            <aside class="confirm-summary-box">
+                <h3>Tóm tắt</h3>
+                <div class="summary-line">
+                    <span class="label">Dịch vụ</span>
+                    <span>@serviceName</span>
+                </div>
+                <div class="summary-line">
+                    <span class="label">Stylist</span>
+                    <span>@(string.IsNullOrEmpty(staffName) ? "—" : staffName)</span>
+                </div>
+                <div class="summary-line">
+                    <span class="label">Ngày</span>
+                    <span>@Model.AppointmentDate.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))</span>
+                </div>
+                <div class="summary-line">
+                    <span class="label">Giờ</span>
+                    <span>@Model.AppointmentDate.ToString("HH:mm")</span>
+                </div>
+                <div class="summary-line">
+                    <span class="label">Thời lượng</span>
+                    <span>@duration phút</span>
+                </div>
+                <div class="summary-line total">
+                    <span class="label">Tổng cộng</span>
+                    <span class="text-gold">@servicePrice.ToString("N0")đ</span>
+                </div>
+                <p class="text-muted" style="font-size:.85rem;margin-top:16px">Thanh toán tại salon sau khi sử dụng dịch vụ.</p>
+            </aside>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('[Booking Confirm] Page loaded');
+            
+            var form = document.getElementById('bookingForm');
+            var submitBtn = document.getElementById('submitBtn');
+            
+            if (form) {
+                console.log('[Booking Confirm] Form found');
+                console.log('[Booking Confirm] ServiceId:', document.getElementById('ServiceId')?.value);
+                console.log('[Booking Confirm] StaffId:', document.getElementById('StaffId')?.value);
+                console.log('[Booking Confirm] AppointmentDate:', document.getElementById('AppointmentDate')?.value);
+                
+                form.addEventListener('submit', function(e) {
+                    console.log('[Booking Confirm] Form submitting...');
+                    
+                    var isLoggedIn = '@isLoggedIn' === 'True';
+                    var guestName = document.getElementById('GuestName');
+                    var guestPhone = document.getElementById('GuestPhone');
+                    
+                    // Client-side validation
+                    if (!isLoggedIn) {
+                        var hasError = false;
+                        
+                        if (!guestName || !guestName.value.trim()) {
+                            document.getElementById('GuestNameError').textContent = 'Vui lòng nhập họ tên';
+                            guestName?.classList.add('error');
+                            hasError = true;
+                        } else {
+                            document.getElementById('GuestNameError').textContent = '';
+                            guestName?.classList.remove('error');
+                        }
+                        
+                        if (!guestPhone || !guestPhone.value.trim()) {
+                            document.getElementById('GuestPhoneError').textContent = 'Vui lòng nhập số điện thoại';
+                            guestPhone?.classList.add('error');
+                            hasError = true;
+                        } else if (guestPhone && guestPhone.value.length < 10) {
+                            document.getElementById('GuestPhoneError').textContent = 'Số điện thoại phải có ít nhất 10 số';
+                            guestPhone?.classList.add('error');
+                            hasError = true;
+                        } else {
+                            document.getElementById('GuestPhoneError').textContent = '';
+                            guestPhone?.classList.remove('error');
+                        }
+                        
+                        if (hasError) {
+                            e.preventDefault();
+                            console.log('[Booking Confirm] Validation failed - form not submitted');
+                            return false;
+                        }
+                    }
+                    
+                    // Show loading state
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.querySelector('.btn-text').style.display = 'none';
+                        submitBtn.querySelector('.btn-loading').style.display = 'inline-flex';
+                    }
+                    
+                    console.log('[Booking Confirm] Validation passed - submitting form');
+                    return true;
+                });
+            } else {
+                console.error('[Booking Confirm] Form NOT found!');
+            }
+        });
+    </script>
+}

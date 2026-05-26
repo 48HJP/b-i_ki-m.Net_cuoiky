@@ -1,0 +1,49 @@
+@using HairSalonVN.Web.Models.Admin
+@model StaffHoursEditViewModel
+@{
+    ViewData["Title"] = "Giờ làm việc";
+    ViewBag.DashboardRole = "Admin";
+    ViewBag.ActiveMenu = "staff";
+}
+
+<header class="dash-topbar">
+    <div>
+        <h1>Giờ làm việc</h1>
+        <p class="subtitle">@Model.StaffName</p>
+    </div>
+    <a href="/Admin/Staff" class="luxe-btn" style="background:transparent;border:1px solid rgba(232,176,75,.35);">← Quay lại</a>
+</header>
+
+<div class="luxe-content">
+    <div class="luxe-panel">
+        <div class="luxe-panel-body">
+            <form method="post" asp-action="EditStaffHours">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="StaffId" />
+                <input type="hidden" asp-for="StaffName" />
+
+                <div class="staff-hours-form">
+                    @for (var i = 0; i < Model.Days.Count; i++)
+                    {
+                        <div class="staff-hours-row">
+                            <input type="hidden" asp-for="Days[i].DayOfWeek" />
+                            <input type="hidden" asp-for="Days[i].DayLabel" />
+                            <label class="staff-hours-day">
+                                <input type="checkbox" asp-for="Days[i].IsOpen" />
+                                <span>@Model.Days[i].DayLabel</span>
+                            </label>
+                            <input asp-for="Days[i].StartTime" type="time" class="luxe-input-sm" />
+                            <span class="staff-hours-sep">—</span>
+                            <input asp-for="Days[i].EndTime" type="time" class="luxe-input-sm" />
+                        </div>
+                    }
+                </div>
+
+                <div style="margin-top:24px;display:flex;gap:12px;">
+                    <button type="submit" class="luxe-btn">Lưu giờ làm việc</button>
+                    <a href="/Admin/Staff" class="luxe-btn">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
